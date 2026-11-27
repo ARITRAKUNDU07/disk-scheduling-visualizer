@@ -76,7 +76,7 @@ export function renderCPUGantt(canvas, ganttSegments) {
     ctx.fillStyle = "var(--text-mid, #acc1e7)";
     ctx.font = "11px var(--font-mono, monospace)";
     ctx.textAlign = "center";
-    ctx.fillText(`${seg.end:g}`, segX + segW, barY + barHeight + 20);
+    ctx.fillText(`${seg.end}`, segX + segW, barY + barHeight + 20);
   });
 
   // Start tick 0

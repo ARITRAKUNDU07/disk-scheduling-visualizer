@@ -101,7 +101,7 @@ class AppRouter {
 }
 
 // Initialize Application on DOM Ready
-window.addEventListener("DOMContentLoaded", () => {
+function initApp() {
   generateGrainTile();
   const viewport = document.getElementById("app-viewport");
   const router = new AppRouter(viewport);
@@ -115,4 +115,10 @@ window.addEventListener("DOMContentLoaded", () => {
       router.navigate(route);
     });
   });
-});
+}
+
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}

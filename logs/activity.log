@@ -56,3 +56,37 @@
 2026-11-16 23:51:10 | INFO    | server | GET /api/summary -> 200 (3.65 ms)
 2026-11-16 23:51:10 | INFO    | server | POST /api/disk/run -> 400 (0.30 ms)
 2026-11-16 23:51:11 | INFO    | bash_bridge | Script 'run_tests.sh' finished with exit code 0
+2026-11-27 10:57:42 | INFO    | main | OSRM started with arguments: ['main.py', '--web']
+2026-11-27 10:57:45 | INFO    | server | Server started at http://127.0.0.1:8080
+2026-11-27 10:57:51 | INFO    | server | GET / -> 200 (81.23 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /css/theme.css -> 200 (11.45 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/app.js -> 200 (27.30 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/views/pages.js -> 200 (24.59 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/views/disk.js -> 200 (28.51 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/views/dashboard.js -> 200 (27.91 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/views/tools.js -> 200 (21.66 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/views/deadlock.js -> 200 (24.68 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/views/cpu.js -> 200 (37.34 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/charts.js -> 200 (20.76 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/api.js -> 200 (21.61 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/glowcard.js -> 200 (23.95 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /js/ui.js -> 200 (32.36 ms)
+2026-11-27 10:57:51 | INFO    | server | GET /favicon.ico -> 404 (1.59 ms)
+2026-11-27 10:58:42 | INFO    | main | OSRM started with arguments: ['main.py', '--cli']
+2026-11-27 10:58:42 | INFO    | cli | Starting OSRM Terminal Interface
+2026-11-27 10:58:54 | INFO    | cli_cpu | Compared all: best=['SJF', 'SRTF', 'Priority']
+2026-11-27 11:05:18 | INFO    | server | POST /api/disk/compare -> 200 (0.73 ms)
+2026-11-27 11:05:18 | INFO    | server | POST /api/disk/compare -> 200 (0.95 ms)
+2026-11-27 11:05:18 | INFO    | server | GET /api/meta -> 200 (0.24 ms)
+2026-11-27 11:05:18 | INFO    | server | POST /api/disk/run -> 413 (0.54 ms)
+2026-11-27 11:05:18 | INFO    | server | GET /../../main.py -> 404 (1.15 ms)
+2026-11-27 11:05:18 | INFO    | server | GET /api/samples/disk -> 200 (13.73 ms)
+2026-11-27 11:05:18 | INFO    | server | GET /api/summary -> 200 (39.70 ms)
+2026-11-27 11:05:19 | INFO    | server | POST /api/disk/run -> 400 (0.55 ms)
+2026-11-27 11:05:39 | INFO    | server | GET / -> 200 (27.38 ms)
+2026-11-27 11:05:40 | INFO    | server | GET /js/app.js -> 200 (45.35 ms)
+2026-11-27 11:05:40 | INFO    | server | GET /js/views/pages.js -> 200 (19.82 ms)
+2026-11-27 11:05:40 | INFO    | server | GET /js/charts.js -> 200 (15.24 ms)
+2026-11-27 11:05:40 | INFO    | server | GET /api/summary -> 200 (6.77 ms)
+2026-11-27 11:05:40 | INFO    | server | GET /api/meta -> 200 (0.25 ms)
+2026-11-27 11:05:45 | INFO    | server | GET /api/summary -> 200 (2.16 ms)

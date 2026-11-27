@@ -53,15 +53,14 @@ function hexToRgb(hex) {
 
 // Compute CSS filter (hue-rotate, saturate) relative to base accent #4f8ef7
 function computeAccentFilter(targetHex) {
-  if (!targetHex || targetHex.toLowerCase() === "#4f8ef7") return "none";
-  // Pre-calculated hue rotations from #4f8ef7:
-  const map = {
-    "#8a6df2": "hue-rotate(45deg) saturate(1.2)",
-    "#2ec99a": "hue-rotate(120deg) saturate(1.1)",
-    "#f0a23a": "hue-rotate(185deg) saturate(1.3)",
-    "#f08a8a": "hue-rotate(240deg) saturate(1.2)",
-  };
-  return map[targetHex.toLowerCase()] || "none";
+  if (!targetHex) return "none";
+  const str = targetHex.toLowerCase();
+  if (str === "#4f8ef7" || str.includes("accent-disk")) return "none";
+  if (str === "#8a6df2" || str.includes("accent-cpu")) return "hue-rotate(45deg) saturate(1.2)";
+  if (str === "#2ec99a" || str.includes("accent-pages")) return "hue-rotate(120deg) saturate(1.1)";
+  if (str === "#f0a23a" || str.includes("accent-deadlock")) return "hue-rotate(185deg) saturate(1.3)";
+  if (str === "#f08a8a" || str.includes("accent-danger") || str.includes("bad")) return "hue-rotate(240deg) saturate(1.2)";
+  return "none";
 }
 
 // Easing functions
@@ -339,9 +338,17 @@ export function createGlowCard(options) {
   let morphProgress = 1.0;
   let morphStartPoints = [...currentPoints];
 
+  let isStringValue = typeof value === "string";
   let displayNum = 0;
   let targetNum = typeof value === "number" ? value : 0;
   let numProgress = 0.0;
+
+  if (isStringValue) {
+    numberEl.textContent = value;
+    if (value.length > 3) {
+      numberEl.style.fontSize = `${36 * u}px`;
+    }
+  }
 
   let animStartTime = performance.now();
   let isHovered = false;
@@ -584,13 +591,11 @@ export function createGlowCard(options) {
     }
 
     // Number Tween
-    if (numProgress < 1.0 && elapsedSec > 0.8) {
+    if (!isStringValue && numProgress < 1.0 && elapsedSec > 0.8) {
       numProgress = Math.min(1.0, numProgress + 0.025);
       const nEased = Easing.easeOutCubic(numProgress);
       displayNum = targetNum * nEased;
-      if (typeof targetNum === "number") {
-        numberEl.textContent = targetNum % 1 === 0 ? Math.round(displayNum) : displayNum.toFixed(2);
-      }
+      numberEl.textContent = targetNum % 1 === 0 ? Math.round(displayNum) : displayNum.toFixed(2);
     }
 
     // Convert normalized coordinates to canvas space
@@ -706,9 +711,18 @@ export function createGlowCard(options) {
     element: cardEl,
     update: newOpts => {
       if (newOpts.value !== undefined) {
-        targetNum = typeof newOpts.value === "number" ? newOpts.value : 0;
-        numProgress = 0.0;
-        if (typeof targetNum !== "number") numberEl.textContent = targetNum;
+        if (typeof newOpts.value === "string") {
+          isStringValue = true;
+          numberEl.textContent = newOpts.value;
+          if (newOpts.value.length > 3) {
+            numberEl.style.fontSize = `${36 * u}px`;
+          }
+        } else {
+          isStringValue = false;
+          numberEl.style.fontSize = `${64 * u}px`;
+          targetNum = typeof newOpts.value === "number" ? newOpts.value : 0;
+          numProgress = 0.0;
+        }
       }
       if (newOpts.caption !== undefined) captionEl.textContent = newOpts.caption;
       if (newOpts.status !== undefined) statusEl.textContent = newOpts.status;

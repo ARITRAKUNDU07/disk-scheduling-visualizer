@@ -108,7 +108,7 @@ export async function renderPagesView(container) {
       status: `${currentAlgorithm} · ${new Date().toLocaleTimeString()}`,
       value: res ? res.total_faults : 0,
       unit: "faults",
-      caption: res ? `Hit ratio ${res.hit_ratio * 100:.1f}% (${res.total_hits} hits)` : "Awaiting execution",
+      caption: res ? `Hit ratio ${(res.hit_ratio * 100).toFixed(1)}% (${res.total_hits} hits)` : "Awaiting execution",
       accent: "var(--accent-pages)",
       width: 340,
       points: faultPoints,
