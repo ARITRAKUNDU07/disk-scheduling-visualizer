@@ -1,6 +1,6 @@
 /**
  * api.js - Asynchronous HTTP Fetch Wrappers with Defensive Error Handling
- * Connects the vanilla JS front-end to OSRM Python standard-library backend.
+ * Connects the vanilla JS front-end to the Python standard-library Disk Scheduling API.
  */
 
 import { showToast } from "./ui.js";
@@ -32,7 +32,7 @@ async function request(url, options = {}) {
     return data;
   } catch (error) {
     if (error.name === "TypeError") {
-      showToast("Network connection failed. Ensure OSRM server is active.", "error");
+      showToast("Network connection failed. Ensure the Disk Scheduling server is active.", "error");
     }
     throw error;
   }
@@ -40,29 +40,10 @@ async function request(url, options = {}) {
 
 export const API = {
   getMeta: () => request("/api/meta"),
-  getSamples: (module) => request(`/api/samples/${module}`),
+  getSamples: (module = "disk") => request(`/api/samples/${module}`),
   getSummary: () => request("/api/summary"),
 
   // Disk Scheduling
   runDisk: (payload) => request("/api/disk/run", { method: "POST", body: JSON.stringify(payload) }),
   compareDisk: (payload) => request("/api/disk/compare", { method: "POST", body: JSON.stringify(payload) }),
-
-  // CPU Scheduling
-  runCPU: (payload) => request("/api/cpu/run", { method: "POST", body: JSON.stringify(payload) }),
-  compareCPU: (payload) => request("/api/cpu/compare", { method: "POST", body: JSON.stringify(payload) }),
-
-  // Page Replacement
-  runPages: (payload) => request("/api/pages/run", { method: "POST", body: JSON.stringify(payload) }),
-  comparePages: (payload) => request("/api/pages/compare", { method: "POST", body: JSON.stringify(payload) }),
-  getBelady: () => request("/api/pages/belady"),
-
-  // Deadlock Avoidance
-  evaluateSafety: (payload) => request("/api/deadlock/safety", { method: "POST", body: JSON.stringify(payload) }),
-  evaluateRequest: (payload) => request("/api/deadlock/request", { method: "POST", body: JSON.stringify(payload) }),
-
-  // System Diagnostics & Automation
-  generateReport: (payload = { dataset: "large" }) => request("/api/report/generate", { method: "POST", body: JSON.stringify(payload) }),
-  getLogsSummary: () => request("/api/logs/summary"),
-  getSysinfo: () => request("/api/sysinfo"),
-  runTests: () => request("/api/tests/run", { method: "POST", body: "{}" }),
 };

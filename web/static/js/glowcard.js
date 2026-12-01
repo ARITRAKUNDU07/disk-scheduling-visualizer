@@ -55,11 +55,12 @@ function hexToRgb(hex) {
 function computeAccentFilter(targetHex) {
   if (!targetHex) return "none";
   const str = targetHex.toLowerCase();
-  if (str === "#4f8ef7" || str.includes("accent-disk")) return "none";
-  if (str === "#8a6df2" || str.includes("accent-cpu")) return "hue-rotate(45deg) saturate(1.2)";
-  if (str === "#2ec99a" || str.includes("accent-pages")) return "hue-rotate(120deg) saturate(1.1)";
-  if (str === "#f0a23a" || str.includes("accent-deadlock")) return "hue-rotate(185deg) saturate(1.3)";
-  if (str === "#f08a8a" || str.includes("accent-danger") || str.includes("bad")) return "hue-rotate(240deg) saturate(1.2)";
+  if (str === "#4f8ef7" || str === "#60a5fa" || str.includes("accent-disk")) return "none";
+  if (str === "#38bdf8" || str.includes("cyan")) return "hue-rotate(-22deg) saturate(1.15)";
+  if (str === "#8a6df2" || str === "#a78bfa" || str.includes("violet") || str.includes("accent-cpu")) return "hue-rotate(48deg) saturate(1.2)";
+  if (str === "#2ec99a" || str === "#34d399" || str.includes("emerald") || str.includes("accent-pages")) return "hue-rotate(-58deg) saturate(1.2)";
+  if (str === "#f0a23a" || str === "#fbbf24" || str.includes("amber") || str.includes("accent-deadlock")) return "hue-rotate(175deg) saturate(1.35)";
+  if (str === "#f08a8a" || str.includes("danger") || str.includes("bad")) return "hue-rotate(135deg) saturate(1.25)";
   return "none";
 }
 
@@ -614,7 +615,7 @@ export function createGlowCard(options) {
       const activeLength = Math.max(1, Math.floor(canvasPts.length * lineEased));
       const activePts = canvasPts.slice(0, activeLength);
 
-      // Draw Main Line
+      // Draw Main Line (real hex colours - Canvas 2D does not resolve CSS var())
       ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -628,11 +629,15 @@ export function createGlowCard(options) {
         ctx.lineTo(p2.cx, p2.cy);
 
         if (p2.isJump) {
-          ctx.strokeStyle = "var(--jump)";
-          ctx.lineWidth = 4 * u;
-          ctx.setLineDash([6 * u, 6 * u]);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.shadowColor = "rgba(245, 158, 11, 0.7)";
+          ctx.shadowBlur = 10 * u;
+          ctx.lineWidth = 4.5 * u;
+          ctx.setLineDash([7 * u, 6 * u]);
         } else {
-          ctx.strokeStyle = "var(--line)";
+          ctx.strokeStyle = "#7cc0ff";
+          ctx.shadowColor = "rgba(56, 152, 255, 0.85)";
+          ctx.shadowBlur = 14 * u;
           ctx.lineWidth = 6 * u;
           ctx.setLineDash([]);
         }

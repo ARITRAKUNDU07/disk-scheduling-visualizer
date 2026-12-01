@@ -1,6 +1,6 @@
-"""Integration Tests for OSRM Native Web Server and REST API.
+"""Integration Tests for Disk Scheduling Visualiser Web Server and REST API.
 
-Spawns the ThreadingHTTPServer on an ephemeral port in a daemon thread, executes
+Spawns ThreadingHTTPServer on an ephemeral port in a daemon thread, executes
 HTTP queries using standard library urllib, and validates response schemas,
 security headers, path-traversal protections, and size ceilings.
 """
@@ -37,7 +37,7 @@ class TestAPIEndpoints(unittest.TestCase):
         cls.server_thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.server_thread.start()
         cls.base_url = f"http://127.0.0.1:{port}"
-        time.sleep(0.15)  # Allow socket to bind
+        time.sleep(0.15)
 
     @classmethod
     def tearDownClass(cls):
@@ -68,26 +68,46 @@ class TestAPIEndpoints(unittest.TestCase):
             content = resp.read().decode("utf-8")
             return resp.status, json.loads(content), resp.headers
 
-    def test_meta_endpoint(self):
+    def test_meta_endpoint_disk_only(self):
         status, data, headers = self._http_get("/api/meta")
         self.assertEqual(status, HTTPStatus.OK)
-        self.assertIn("modules", data)
-        self.assertIn("disk", data["modules"])
+        self.assertEqual(list(data["modules"].keys()), ["disk"])
+        self.assertEqual(
+            data["modules"]["disk"]["algorithms"],
+            ["FCFS", "SSTF", "SCAN", "C-SCAN", "LOOK", "C-LOOK"],
+        )
         self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
 
-    def test_summary_endpoint(self):
+    def test_summary_endpoint_disk_metrics(self):
         status, data, _ = self._http_get("/api/summary")
         self.assertEqual(status, HTTPStatus.OK)
         self.assertIn("disk", data)
-        self.assertIn("cpu", data)
-        self.assertIn("pages", data)
-        self.assertIn("deadlock", data)
+        self.assertNotIn("cpu", data)
+        self.assertNotIn("pages", data)
+        self.assertNotIn("deadlock", data)
+        disk = data["disk"]
+        self.assertEqual(disk["best_algorithm"], "LOOK")
+        self.assertEqual(disk["total_movement"], 208)
+        self.assertEqual(disk["avg_seek"], 26.0)
+        self.assertEqual(disk["seek_time_ms"], 208.0)
 
     def test_samples_endpoint(self):
         status, data, _ = self._http_get("/api/samples/disk")
         self.assertEqual(status, HTTPStatus.OK)
         self.assertIn("sample", data)
         self.assertIn("large", data)
+
+    def test_removed_endpoints_return_404(self):
+        for removed in ("/api/cpu/run", "/api/pages/run", "/api/deadlock/safety"):
+            req = urllib.request.Request(
+                f"{self.base_url}{removed}",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(ctx.exception.code, HTTPStatus.NOT_FOUND)
 
     def test_disk_compare_exact_benchmarks(self):
         payload = {
@@ -101,8 +121,6 @@ class TestAPIEndpoints(unittest.TestCase):
         status, data, _ = self._http_post("/api/disk/compare", payload)
         self.assertEqual(status, HTTPStatus.OK)
         results = data["results"]
-        # Mandatory values check:
-        # FCFS = 640 | SSTF = 236 | SCAN (left) = 236 | LOOK (left) = 208
         self.assertEqual(results["FCFS"]["total_movement"], 640)
         self.assertEqual(results["SSTF"]["total_movement"], 236)
         self.assertEqual(results["SCAN"]["total_movement"], 236)
@@ -120,12 +138,10 @@ class TestAPIEndpoints(unittest.TestCase):
         status, data, _ = self._http_post("/api/disk/compare", payload)
         self.assertEqual(status, HTTPStatus.OK)
         results = data["results"]
-        # C-SCAN (right, jump counted) = 382 | C-LOOK (right, jump counted) = 322
         self.assertEqual(results["C-SCAN"]["total_movement"], 382)
         self.assertEqual(results["C-LOOK"]["total_movement"], 322)
 
     def test_validation_error_returns_400(self):
-        # Invalid disk size
         payload = {"requests": [10], "head": 50, "size": 1}
         url = f"{self.base_url}/api/disk/run"
         req = urllib.request.Request(
@@ -147,7 +163,6 @@ class TestAPIEndpoints(unittest.TestCase):
         url = f"{self.base_url}/../../main.py"
         try:
             with urllib.request.urlopen(url, timeout=5) as resp:
-                # Should not serve sensitive files outside web/static
                 self.assertNotEqual(resp.status, 200)
         except urllib.error.HTTPError as err:
             self.assertIn(err.code, (HTTPStatus.NOT_FOUND, HTTPStatus.FORBIDDEN))
@@ -167,7 +182,6 @@ class TestAPIEndpoints(unittest.TestCase):
         except urllib.error.HTTPError as err:
             self.assertIn(err.code, (HTTPStatus.REQUEST_ENTITY_TOO_LARGE, HTTPStatus.BAD_REQUEST))
         except (ConnectionResetError, ConnectionAbortedError):
-            # TCP-level rejection before response completion is also a safe rejection
             pass
 
 

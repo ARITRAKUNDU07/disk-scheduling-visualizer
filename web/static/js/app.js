@@ -1,19 +1,30 @@
 /**
- * app.js - Application Orchestrator & Client-side Route Dispatcher
- * Sets up the deterministic noise grain backdrop tile and view router.
+ * app.js - Application Orchestrator & Client-Side Route Dispatcher
+ * Manages navigation between Dashboard, Visualiser, and Compare views
+ * with shared disk workload state and clean view lifecycle teardown.
  */
 
 import { renderDashboard } from "./views/dashboard.js";
-import { renderDiskView } from "./views/disk.js";
-import { renderCPUView } from "./views/cpu.js";
-import { renderPagesView } from "./views/pages.js";
-import { renderDeadlockView } from "./views/deadlock.js";
-import { renderToolsView } from "./views/tools.js";
+import { renderVisualiser } from "./views/visualiser.js";
+import { renderCompare } from "./views/compare.js";
 
-// Deterministic Mulberry32 PRNG for grain synthesis
+// Shared Disk Workload State across views
+export const appState = {
+  diskParams: {
+    requests: [98, 183, 37, 122, 14, 124, 65, 67],
+    head: 53,
+    size: 200,
+    direction: "left",
+    algorithm: "LOOK",
+    count_jump: true,
+    ms_per_cyl: 1.0,
+  },
+};
+
+// Deterministic Mulberry32 PRNG for subtle backdrop grain synthesis
 function createMulberry32(seed) {
   let s = seed | 0;
-  return function() {
+  return function () {
     s = (s + 0x6D2B79F5) | 0;
     let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -21,7 +32,6 @@ function createMulberry32(seed) {
   };
 }
 
-// Generate 160x160 grain tile pattern and apply as background
 function generateGrainTile() {
   const canvas = document.createElement("canvas");
   canvas.width = 160;
@@ -34,7 +44,6 @@ function generateGrainTile() {
   const amplitude = 1.7;
 
   for (let i = 0; i < data.length; i += 4) {
-    // 3-sample averaged random
     const sample = (rng() + rng() + rng()) / 3.0;
     const noise = Math.round((sample - 0.5) * amplitude * 18);
     const val = Math.min(255, Math.max(0, 10 + noise));
@@ -42,7 +51,7 @@ function generateGrainTile() {
     data[i] = val;
     data[i + 1] = val + 2;
     data[i + 2] = val + 8;
-    data[i + 3] = 40; // semi-transparent overlay
+    data[i + 3] = 40;
   }
 
   ctx.putImageData(imgData, 0, 0);
@@ -51,65 +60,79 @@ function generateGrainTile() {
   document.body.style.backgroundRepeat = "repeat";
 }
 
-// Client-Side Router
 class AppRouter {
   constructor(viewportEl) {
     this.viewport = viewportEl;
     this.routes = {
       dashboard: renderDashboard,
-      disk: renderDiskView,
-      cpu: renderCPUView,
-      pages: renderPagesView,
-      deadlock: renderDeadlockView,
-      tools: renderToolsView,
+      visualiser: renderVisualiser,
+      compare: renderCompare,
     };
     this.currentRoute = null;
+    this.currentCleanup = null;
   }
 
   init() {
     window.addEventListener("hashchange", () => this.handleHashChange());
-    const initialRoute = window.location.hash.replace("#", "") || "dashboard";
-    this.navigate(initialRoute);
+    const rawHash = window.location.hash.replace("#", "").trim().toLowerCase();
+    const initialRoute = this.routes[rawHash] ? rawHash : "dashboard";
+    if (window.location.hash !== `#${initialRoute}`) {
+      window.location.hash = `#${initialRoute}`;
+    } else {
+      this.handleHashChange();
+    }
   }
 
   navigate(route) {
-    if (!this.routes[route]) route = "dashboard";
-    window.location.hash = `#${route}`;
+    const target = this.routes[route] ? route : "dashboard";
+    if (window.location.hash === `#${target}`) {
+      this.handleHashChange();
+    } else {
+      window.location.hash = `#${target}`;
+    }
   }
 
   async handleHashChange() {
-    const route = window.location.hash.replace("#", "") || "dashboard";
+    let route = window.location.hash.replace("#", "").trim().toLowerCase() || "dashboard";
+    if (route === "disk") route = "visualiser";
     if (!this.routes[route]) return this.navigate("dashboard");
+
+    // Clean up previous view's animations / listeners
+    if (typeof this.currentCleanup === "function") {
+      try {
+        this.currentCleanup();
+      } catch (_) {
+        // Ignore teardown errors
+      }
+      this.currentCleanup = null;
+    }
 
     this.currentRoute = route;
 
-    // Update Nav Pills Active Class
-    document.querySelectorAll(".nav-pill").forEach(pill => {
+    // Update active nav pill
+    document.querySelectorAll(".nav-pill").forEach((pill) => {
       const target = pill.getAttribute("data-route");
-      if (target === route) {
-        pill.classList.add("active");
-      } else {
-        pill.classList.remove("active");
-      }
+      pill.classList.toggle("active", target === route);
     });
 
-    // Render View
+    // Render view
     this.viewport.innerHTML = "";
     const renderFn = this.routes[route];
-    await renderFn(this.viewport, this);
+    const cleanup = await renderFn(this.viewport, this, appState);
+    if (typeof cleanup === "function") {
+      this.currentCleanup = cleanup;
+    }
   }
 }
 
-// Initialize Application on DOM Ready
 function initApp() {
   generateGrainTile();
   const viewport = document.getElementById("app-viewport");
   const router = new AppRouter(viewport);
   router.init();
 
-  // Attach Nav Pill Click Handlers
-  document.querySelectorAll(".nav-pill").forEach(pill => {
-    pill.addEventListener("click", e => {
+  document.querySelectorAll(".nav-pill").forEach((pill) => {
+    pill.addEventListener("click", (e) => {
       e.preventDefault();
       const route = pill.getAttribute("data-route");
       router.navigate(route);

@@ -1,9 +1,9 @@
-"""High-Performance Native HTTP/API Server for OSRM.
+"""High-Performance Native HTTP/API Server for Disk Scheduling Visualiser.
 
 Built strictly on Python's standard library (http.server.ThreadingHTTPServer).
 Features:
 - Pure offline static file streaming with strict path-traversal sandboxing.
-- RESTful JSON API endpoints mapping directly to core algorithms.
+- RESTful JSON API endpoints mapping directly to core disk scheduling algorithms.
 - 1 MB request payload safety ceiling.
 - Audit logging of every request latency and status to logs/activity.log.
 - Explicit binding to 127.0.0.1 (loopback interface).
@@ -16,9 +16,8 @@ import mimetypes
 import os
 from pathlib import Path
 import time
-import traceback
-from typing import Any, Callable, Dict, Optional, Tuple
-from urllib.parse import parse_qs, urlparse
+from typing import Any, Callable, Dict, Optional
+from urllib.parse import urlparse
 
 from core.logger import log_event
 from core.validators import OSRMError
@@ -33,25 +32,25 @@ MAX_BODY_BYTES = 1_048_576  # 1 MB ceiling
 class OSRMRequestHandler(BaseHTTPRequestHandler):
     """Custom HTTP request handler serving static UI assets and routing REST API calls."""
 
-    server_version = "OSRM-Server/1.0"
+    server_version = "DiskSchedulingVisualiser/1.0"
 
     def send_response(self, code: int, message: Optional[str] = None) -> None:
         self.current_status = int(code)
         super().send_response(code, message)
 
     def log_message(self, format: str, *args: Any) -> None:
-        """Suppress default stderr HTTP logging to keep console clean for CLI/server view."""
+        """Suppress default stderr HTTP logging to keep console clean."""
         pass
 
     def _set_security_headers(self, content_type: str, is_api: bool = False) -> None:
-        """Inject mandated defensive HTTP headers."""
+        """Inject defensive HTTP headers."""
         self.send_header("Content-Type", content_type)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         if is_api:
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         else:
-            self.send_header("Cache-Control", "public, max-age=3600")
+            self.send_header("Cache-Control", "no-cache")
 
     def _send_json_response(self, status: int, data: Any) -> None:
         """Serialize and transmit a JSON payload."""
@@ -105,7 +104,7 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
 
         try:
             return json.loads(raw_bytes.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        except (json.JSONDecodeError, UnicodeDecodeError):
             self._send_error_json(HTTPStatus.BAD_REQUEST, "Malformed JSON request body", "body")
             return None
 
@@ -115,13 +114,11 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
         if clean_path == "" or clean_path == "index.html":
             target_file = STATIC_DIR / "index.html"
         elif clean_path.startswith("output/charts/"):
-            # Allow serving dynamic report charts
             chart_filename = clean_path.replace("output/charts/", "")
             target_file = OUTPUT_CHARTS_DIR / chart_filename
         else:
             target_file = (STATIC_DIR / clean_path).resolve()
 
-        # Path traversal guard: ensure resolved path starts within allowed directories
         try:
             target_str = str(target_file.resolve())
             is_in_static = os.path.commonpath([str(STATIC_DIR), target_str]) == str(STATIC_DIR)
@@ -134,7 +131,6 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(HTTPStatus.NOT_FOUND, f"Resource not found: {req_path}", "path")
             return
 
-        # Determine MIME type
         mime_type, _ = mimetypes.guess_type(str(target_file))
         if not mime_type:
             if target_file.suffix == ".js":
@@ -148,7 +144,10 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
 
         file_bytes = target_file.read_bytes()
         self.send_response(HTTPStatus.OK)
-        self._set_security_headers(f"{mime_type}; charset=utf-8" if "text" in mime_type or "javascript" in mime_type else mime_type, is_api=False)
+        self._set_security_headers(
+            f"{mime_type}; charset=utf-8" if "text" in mime_type or "javascript" in mime_type else mime_type,
+            is_api=False,
+        )
         self.send_header("Content-Length", str(len(file_bytes)))
         self.end_headers()
         self.wfile.write(file_bytes)
@@ -161,7 +160,6 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
         start_time = time.perf_counter()
         parsed = urlparse(self.path)
         path = parsed.path
-        query = parse_qs(parsed.query)
 
         status_code = HTTPStatus.OK
         try:
@@ -176,10 +174,6 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
 
             elif path == "/api/summary":
                 data = api_routes.get_summary()
-                self._send_json_response(HTTPStatus.OK, data)
-
-            elif path == "/api/pages/belady":
-                data = api_routes.handle_pages_belady()
                 self._send_json_response(HTTPStatus.OK, data)
 
             elif path == "/api/logs/summary":
@@ -219,18 +213,11 @@ class OSRMRequestHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_json_body()
             if body is None:
-                # Error response already transmitted by _read_json_body
                 return
 
             routes: Dict[str, Callable[[Any], Dict[str, Any]]] = {
                 "/api/disk/run": api_routes.handle_disk_run,
                 "/api/disk/compare": api_routes.handle_disk_compare,
-                "/api/cpu/run": api_routes.handle_cpu_run,
-                "/api/cpu/compare": api_routes.handle_cpu_compare,
-                "/api/pages/run": api_routes.handle_pages_run,
-                "/api/pages/compare": api_routes.handle_pages_compare,
-                "/api/deadlock/safety": api_routes.handle_deadlock_safety,
-                "/api/deadlock/request": api_routes.handle_deadlock_request,
                 "/api/report/generate": api_routes.handle_report_generate,
                 "/api/tests/run": api_routes.handle_tests_run,
             }
@@ -267,7 +254,7 @@ def run_web_server(host: str = "127.0.0.1", port: int = 8080) -> None:
     server = create_server(host, port)
     url = f"http://{host}:{port}"
     print(f"\n=======================================================")
-    print(f"  OS Resource Manager Simulator (OSRM) Web Server     ")
+    print(f"  Disk Scheduling Visualiser Web Server                ")
     print(f"  Endpoint: {url}")
     print(f"  Static Root: {STATIC_DIR}")
     print(f"  Bound to: {host} (Local loopback only)")
@@ -278,8 +265,8 @@ def run_web_server(host: str = "127.0.0.1", port: int = 8080) -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[OSRM] Terminating server gracefully...")
+        print("\n[DSV] Terminating server gracefully...")
     finally:
         server.server_close()
         log_event("server", "Server shutdown complete.")
-        print("[OSRM] Server stopped.")
+        print("[DSV] Server stopped.")

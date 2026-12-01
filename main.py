@@ -1,8 +1,6 @@
-"""OS Resource Manager Simulator (osrm) - Primary Application Entry Point.
+"""Disk Scheduling Visualiser - Primary Application Entry Point.
 
 Course: Operating Systems Laboratory (ENSC-351), B.Tech Semester V
-Target: Ubuntu 24.04 LTS (WSL2 / Linux Kernel), Python 3.10+
-
 Usage:
     python3 main.py          # Interactive prompt to choose Web or CLI
     python3 main.py --web    # Launch Web Dashboard on loopback interface
@@ -21,28 +19,28 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="osrm",
-        description="OS Resource Manager Simulator (osrm) - Flagship Capstone Project",
+        prog="disk-scheduling-visualiser",
+        description="Disk Scheduling Visualiser - Interactive OS Laboratory Simulator",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--web", action="store_true", help="Launch the local Web Dashboard (default: 127.0.0.1:8080)")
+    group.add_argument("--web", action="store_true", help="Launch the local Web Visualiser (default: 127.0.0.1:8080)")
     group.add_argument("--cli", action="store_true", help="Launch the Interactive Terminal ANSI Menu")
     group.add_argument("--test", action="store_true", help="Execute the complete test suite and exit")
 
     parser.add_argument("--port", type=int, default=8080, help="Port for web server (default: 8080)")
     parser.add_argument("--host", type=str, default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1)")
-    parser.add_argument("--version", action="version", version="%(prog)s 1.0.0 (ENSC-351 Capstone)")
+    parser.add_argument("--version", action="version", version="%(prog)s 1.0.0 (ENSC-351)")
 
     return parser.parse_args()
 
 
 def interactive_mode_select() -> str:
     print("\n" + "=" * 66)
-    print("       OS RESOURCE MANAGER SIMULATOR (OSRM) - LAUNCHER")
+    print("           DISK SCHEDULING VISUALISER - LAUNCHER")
     print(" Operating Systems Laboratory (ENSC-351), B.Tech Semester V")
     print("=" * 66)
-    print("  [1] Launch Themed Local Web Dashboard (Recommended)")
+    print("  [1] Launch Themed Local Web Visualiser (Recommended)")
     print("  [2] Launch Interactive Terminal Menu (CLI Mode)")
     print("  [3] Run Automated Test Suite")
     print("  [0] Exit")
@@ -63,13 +61,11 @@ def interactive_mode_select() -> str:
 
 
 def main() -> None:
-    # Ensure logs directory and logging system initialized
-    log_file = init_logging(PROJECT_ROOT / "logs")
-    log_event("main", f"OSRM started with arguments: {sys.argv}")
+    init_logging(PROJECT_ROOT / "logs")
+    log_event("main", f"Disk Scheduling Visualiser started with arguments: {sys.argv}")
 
     args = parse_arguments()
 
-    selected_mode = None
     if args.web:
         selected_mode = "web"
     elif args.cli:
@@ -77,7 +73,6 @@ def main() -> None:
     elif args.test:
         selected_mode = "test"
     else:
-        # No explicit mode flag passed; prompt user
         selected_mode = interactive_mode_select()
 
     if selected_mode == "exit":
