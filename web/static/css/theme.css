@@ -286,7 +286,7 @@ main.app-viewport {
 }
 
 .segmented-option {
-  padding: 6px 14px;
+  padding: 6px 10px;
   border-radius: 10px;
   border: none;
   background: transparent;
@@ -294,6 +294,7 @@ main.app-viewport {
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 

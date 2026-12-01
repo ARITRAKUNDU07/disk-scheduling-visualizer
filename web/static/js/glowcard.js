@@ -591,12 +591,16 @@ export function createGlowCard(options) {
       });
     }
 
-    // Number Tween
-    if (!isStringValue && numProgress < 1.0 && elapsedSec > 0.8) {
-      numProgress = Math.min(1.0, numProgress + 0.025);
-      const nEased = Easing.easeOutCubic(numProgress);
+    // Time-based Number Tween (0.15s -> 0.90s, frame-rate independent)
+    if (!isStringValue) {
+      const numT = Math.min(1.0, Math.max(0.0, (elapsedSec - 0.15) / 0.75));
+      const nEased = Easing.easeOutCubic(numT);
       displayNum = targetNum * nEased;
-      numberEl.textContent = targetNum % 1 === 0 ? Math.round(displayNum) : displayNum.toFixed(2);
+      if (numT >= 1.0) {
+        numberEl.textContent = targetNum % 1 === 0 ? String(targetNum) : targetNum.toFixed(1);
+      } else {
+        numberEl.textContent = targetNum % 1 === 0 ? String(Math.round(displayNum)) : displayNum.toFixed(1);
+      }
     }
 
     // Convert normalized coordinates to canvas space
